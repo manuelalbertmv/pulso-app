@@ -1,0 +1,129 @@
+name: Build PULSO iOS (.ipa)
+
+on:
+  workflow_dispatch:
+    inputs:
+      oauth_proxy_url:
+        description: 'URL HTTPS de tu proxy OAuth en Debian 13 (opcional)'
+        required: false
+        default: 'https://pulso-oauth.tu-dominio.com'
+      notion_client_id:
+        description: 'Notion OAuth Client ID público (opcional, NUNCA el secret)'
+        required: false
+        default: ''
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-unsigned-ipa:
+    name: Compilar PULSO-unsigned.ipa (iOS Release)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      CI: '1'
+      EXPO_PUBLIC_APP_ENV: 'production'
+      EXPO_PUBLIC_NOTION_REDIRECT_URI: 'pulso://auth/notion'
+      EXPO_PUBLIC_OAUTH_PROXY_URL: ${{ github.event.inputs.oauth_proxy_url || vars.EXPO_PUBLIC_OAUTH_PROXY_URL || 'https://pulso-oauth.tu-dominio.com' }}
+      EXPO_PUBLIC_NOTION_CLIENT_ID: ${{ github.event.inputs.notion_client_id || vars.EXPO_PUBLIC_NOTION_CLIENT_ID || '' }}
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias npm
+        run: npm ci
+
+      - name: Verificar TypeScript, pruebas y preparación iOS
+        run: |
+          npm run typecheck
+          npm test
+          npm run check:ios
+
+      - name: Generar proyecto nativo iOS (Expo Prebuild)
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Preparar entitlements compatibles con Apple ID gratuito
+        run: |
+          # PULSO usa notificaciones LOCALES nativas (UNUserNotificationCenter), no Push remoto (APNs).
+          # Eliminar aps-environment evita errores de firma con Personal Team (Apple ID gratuito).
+          for ent in ios/*/*.entitlements; do
+            if [ -f "$ent" ]; then
+              /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$ent" 2>/dev/null || true
+              echo "Entitlements revisados: $ent"
+              cat "$ent"
+            fi
+          done
+
+      - name: Cache de CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Instalar CocoaPods
+        working-directory: ios
+        run: pod install
+
+      - name: Compilar binario iOS Release sin firma (xcodebuild)
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          export NODE_BINARY="$(which node)"
+
+          WORKSPACE="$(ls -d *.xcworkspace | head -n 1)"
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          echo "Compilando workspace=$WORKSPACE scheme=$SCHEME con NODE_BINARY=$NODE_BINARY"
+
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
+
+      - name: Empaquetar PULSO-unsigned.ipa
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)"
+          if [ -z "$APP_PATH" ]; then
+            echo "No se encontró el paquete .app generado"
+            exit 1
+          fi
+          echo "Empaquetando $APP_PATH..."
+          rm -rf Payload PULSO-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r -y PULSO-unsigned.ipa Payload
+          ls -lh PULSO-unsigned.ipa
+
+      - name: Subir artefacto PULSO-unsigned.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: PULSO-iPhone11-IPA
+          path: ios/PULSO-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error

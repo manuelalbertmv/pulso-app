@@ -1,0 +1,14 @@
+{
+  "name": "pulso-notion-oauth-proxy",
+  "version": "1.0.0",
+  "description": "Servicio intermediario OAuth seguro para PULSO — desplegable en Debian 13",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts",
+    "dev": "node --watch --experimental-strip-types src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  }
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=PULSO Notion OAuth Proxy Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pulso
+Group=pulso
+WorkingDirectory=/opt/pulso-oauth-proxy
+EnvironmentFile=/opt/pulso-oauth-proxy/.env
+ExecStart=/usr/bin/node --experimental-strip-types /opt/pulso-oauth-proxy/src/index.ts
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

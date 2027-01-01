@@ -1,0 +1,82 @@
+{
+  "expo": {
+    "name": "PULSO",
+    "slug": "pulso",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "pulso",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#09090D",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "backgroundColor": "#09090D",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pulso.productivity",
+      "buildNumber": "1",
+      "backgroundColor": "#09090D",
+      "infoPlist": {
+        "CADisableMinimumFrameDurationOnPhone": true,
+        "UIBackgroundModes": [
+          "fetch"
+        ],
+        "NSUserNotificationsUsageDescription": "PULSO utiliza notificaciones locales para tus recordatorios persistentes y el resumen diario sin conexión.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.pulso.productivity",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#09090D"
+      },
+      "permissions": [
+        "RECEIVE_BOOT_COMPLETED",
+        "SCHEDULE_EXACT_ALARM",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#8B5CF6",
+          "defaultChannel": "pulso-reminders"
+        }
+      ],
+      "expo-web-browser",
+      "expo-status-bar",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#09090D",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180
+        }
+      ],
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      }
+    }
+  }
+}

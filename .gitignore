@@ -1,0 +1,31 @@
+# Expo / Metro / React Native
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Native builds
+ios/
+android/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+server/notion-oauth-proxy/.env
+
+# Testing & Coverage
+coverage/
+*.tsbuildinfo
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log
