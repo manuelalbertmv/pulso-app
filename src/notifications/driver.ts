@@ -87,7 +87,6 @@ export function createExpoNotificationDriver(): NotificationDriver {
 
     async configureCategories(): Promise<void> {
       const Notifications = await import('expo-notifications');
-      const { Platform } = await import('react-native');
 
       Notifications.setNotificationHandler({
         handleNotification: async () => ({
@@ -98,14 +97,13 @@ export function createExpoNotificationDriver(): NotificationDriver {
         }),
       });
 
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('pulso-reminders', {
-          name: 'Recordatorios de PULSO',
-          importance: Notifications.AndroidImportance.HIGH,
-          vibrationPattern: [0, 200, 120, 200],
-          lightColor: '#8B5CF6',
-        });
-      }
+      // En iOS es un no-op seguro; en Android crea el canal de recordatorios.
+      await Notifications.setNotificationChannelAsync('pulso-reminders', {
+        name: 'Recordatorios de PULSO',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 200, 120, 200],
+        lightColor: '#8B5CF6',
+      }).catch(() => null);
 
       await Notifications.setNotificationCategoryAsync(
         NOTIFICATION_CATEGORY_ACTIVITY,
