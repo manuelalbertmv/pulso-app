@@ -77,6 +77,35 @@ Instala **iTunes (versión clásica de Apple, NO Microsoft Store)** y **iCloud (
 
 ---
 
+## Alternativa Recomendada si tu Laptop Debian 13 tiene USB-C (SideStore + `iloader` — Sin depender del PC cada 7 días)
+
+Si tu PC de escritorio no tiene puerto USB-C pero tu **laptop con Debian 13 sí tiene USB-C**, usar **SideStore** desde Debian 13 es incluso más cómodo porque después de la instalación inicial **la renovación cada 7 días se hace directo desde el propio iPhone 11 (sin PC encendida y sin cable)**:
+
+### 1. En Debian 13 (una sola vez por cable USB-C)
+```bash
+sudo apt update
+sudo apt install -y usbmuxd libimobiledevice-utils
+```
+1. Conecta tu **iPhone 11** a la laptop Debian 13 con tu cable **USB-C a Lightning** y pulsa **Confiar** en la pantalla del iPhone.
+2. Descarga la última versión para Linux de **`iloader`** (la herramienta oficial recomendada por SideStore) desde:
+   https://github.com/nab138/iloader/releases/latest
+3. Dale permisos de ejecución y ábrelo (por ejemplo con el AppImage):
+   ```bash
+   chmod +x iloader-*.AppImage
+   ./iloader-*.AppImage
+   ```
+4. En `iloader`, selecciona tu **iPhone 11**, inicia sesión con tu **Apple ID gratuito** y haz clic en **Install SideStore** (esto instala SideStore y genera el archivo de emparejamiento automáticamente).
+
+### 2. En tu iPhone 11
+1. Ve a **Ajustes → General → VPN y gestión de dispositivos** → toca tu Apple ID → **Confiar**.
+2. Ve a **Ajustes → Privacidad y seguridad → Modo de desarrollador** → **Activar** (el iPhone se reinicia una vez).
+3. Instala **LocalDevVPN** (gratis en la App Store), ábrelo y pulsa **Connect**.
+4. Descarga **`PULSO-unsigned.ipa`** desde GitHub Actions Artifacts (directamente desde Safari en el iPhone 11 o pásalo por AirDrop/Telegram/Drive).
+5. Abre **SideStore** → pestaña **My Apps** → botón **`+`** → selecciona **`PULSO-unsigned.ipa`**.
+6. SideStore firma e instala **PULSO** directamente en tu pantalla de inicio. Para renovar cada 7 días, basta con activar **LocalDevVPN** unos segundos en tu iPhone y pulsar **Refresh** en SideStore desde cualquier Wi-Fi (sin necesidad de encender la PC ni la laptop).
+
+---
+
 ## Qué funciona en tu iPhone 11 con esta instalación
 
 - Base de datos local **SQLite** 100% offline.

@@ -21,7 +21,7 @@ permissions:
 jobs:
   build-unsigned-ipa:
     name: Compilar PULSO-unsigned.ipa (iOS Release)
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
 
     env:
@@ -41,6 +41,17 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+
+      - name: Seleccionar la versión más reciente de Xcode (Swift 6.2+)
+        run: |
+          echo "Xcodes disponibles:"
+          ls -d /Applications/Xcode*.app || true
+          LATEST_XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$LATEST_XCODE" ]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun swiftc --version
 
       - name: Instalar dependencias npm
         run: npm ci
@@ -78,7 +89,9 @@ jobs:
 
       - name: Instalar CocoaPods
         working-directory: ios
-        run: pod install
+        run: |
+          echo "export NODE_BINARY=$(command -v node)" > .xcode.env.local
+          pod install
 
       - name: Compilar binario iOS Release sin firma (xcodebuild)
         working-directory: ios
