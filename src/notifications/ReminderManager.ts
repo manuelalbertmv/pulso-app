@@ -170,6 +170,42 @@ export class ReminderManager {
     return id;
   }
 
+  /**
+   * Programa una notificación local de prueba a los pocos segundos para verificar
+   * permisos, sonido, banner y acciones rápidas directamente en el dispositivo.
+   */
+  async scheduleTestNotification(
+    delaySeconds: number = 5,
+    now: Date = new Date()
+  ): Promise<{ id: string; scheduledTotal: number }> {
+    const granted = await this.driver.requestPermissions();
+    if (!granted) {
+      throw new Error(
+        'Activa las notificaciones de PULSO en Ajustes de iOS para probar alertas locales.'
+      );
+    }
+    await this.driver.configureCategories();
+
+    const fireAt = new Date(now.getTime() + Math.max(2, delaySeconds) * 1000);
+    const id = await this.driver.schedule({
+      title: 'PULSO · Prueba de recordatorio local',
+      body: 'Tus alertas locales iOS están activas y funcionan sin conexión.',
+      fireAt,
+      categoryIdentifier: NOTIFICATION_CATEGORY_DAILY_SUMMARY,
+      data: {
+        kind: 'daily_summary',
+        route: '/daily-summary',
+      },
+    });
+    const allIds = await this.driver.getAllScheduledIds();
+    return { id, scheduledTotal: allIds.length };
+  }
+
+  async getScheduledCount(): Promise<number> {
+    const ids = await this.driver.getAllScheduledIds();
+    return ids.length;
+  }
+
   async handleActionResponse(
     actionIdentifier: string,
     data: Record<string, unknown>,
