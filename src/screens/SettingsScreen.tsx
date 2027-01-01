@@ -261,6 +261,24 @@ export function SettingsScreen() {
     void updateSettings({ animationIntensity });
   };
 
+  const handleTestNotification = async () => {
+    try {
+      const service = await getPulsoService();
+      const { scheduledTotal } = await service.reminders.scheduleTestNotification(5);
+      showToast(
+        `Alerta de prueba en 5 s (${scheduledTotal} programadas en iOS). Puedes bloquear la pantalla.`,
+        'success'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo programar la notificación de prueba.',
+        'error'
+      );
+    }
+  };
+
   return (
     <ObsidianBackdrop>
       <ScrollView
@@ -311,15 +329,26 @@ export function SettingsScreen() {
             value={summaryTime}
             onChange={setSummaryTime}
           />
-          <GlassButton
-            label="Guardar preferencias"
-            variant="secondary"
-            icon="save-outline"
-            compact
-            onPress={() => {
-              void handleSaveProfile();
-            }}
-          />
+          <View style={styles.actionStack}>
+            <GlassButton
+              label="Guardar preferencias"
+              variant="secondary"
+              icon="save-outline"
+              compact
+              onPress={() => {
+                void handleSaveProfile();
+              }}
+            />
+            <GlassButton
+              label="Probar notificación local (5 s)"
+              variant="ghost"
+              icon="notifications-outline"
+              compact
+              onPress={() => {
+                void handleTestNotification();
+              }}
+            />
+          </View>
           </ObsidianGlassCard>
         </FluidEntrance>
 

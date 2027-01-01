@@ -39,6 +39,8 @@ const STATUSES: ActivityStatus[] = [
   'cancelled',
 ];
 const INTERVAL_PRESETS = [
+  { minutes: 15, label: 'Cada 15 m' },
+  { minutes: 30, label: 'Cada 30 m' },
   { minutes: 60, label: 'Cada 1 h' },
   { minutes: 120, label: 'Cada 2 h' },
   { minutes: 180, label: 'Cada 3 h' },
@@ -334,6 +336,14 @@ export function ActivityEditorScreen() {
               allowClear
               onChange={setScheduledTime}
             />
+            {scheduledTime ? (
+              <Text style={styles.hint}>
+                Recibirás una alerta local puntual a las {scheduledTime}
+                {reminderEnabled
+                  ? ', además de los recordatorios repetitivos configurados abajo.'
+                  : '. Activa «Recordatorios persistentes» si quieres repetirla hasta completarla.'}
+              </Text>
+            ) : null}
           </View>
         </ObsidianGlassCard>
 

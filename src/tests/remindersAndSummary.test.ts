@@ -222,4 +222,55 @@ describe('PULSO — Recordatorios Persistentes iOS y Resumen Diario', () => {
     const dec31Bucket = weekly.dailyBuckets.find((b) => b.dateIso === '2026-12-31');
     expect(dec31Bucket?.completedCount).toBe(1);
   });
+
+  it('programa una notificación puntual exacta cuando se define fecha y hora programada aunque los recordatorios repetitivos estén apagados', async () => {
+    const act = await service.createActivity({
+      title: 'Llamada importante',
+      categoryId: 'cat-clientes',
+      priority: 'high',
+      dueDate: '2027-01-01',
+      scheduledTime: '14:30',
+      reminderConfig: {
+        enabled: false,
+        startTime: '08:00',
+        endTime: '20:00',
+        intervalMinutes: 240,
+        repeatDays: [0, 1, 2, 3, 4, 5, 6],
+      },
+    });
+
+    const referenceNow = new Date(2027, 0, 1, 13, 0, 0); // 1 ene 13:00 local
+    const occurrences = computeUpcomingOccurrences(act, referenceNow, 1);
+
+    expect(occurrences).toHaveLength(1);
+    expect(occurrences[0].getHours()).toBe(14);
+    expect(occurrences[0].getMinutes()).toBe(30);
+  });
+
+  it('combina y deduplica la hora programada exacta con los recordatorios persistentes sin duplicar horarios', async () => {
+    const act = await service.createActivity({
+      title: 'Entrega de propuesta',
+      categoryId: 'cat-empresa',
+      priority: 'urgent',
+      dueDate: '2027-01-01',
+      scheduledTime: '13:30',
+      reminderConfig: {
+        enabled: true,
+        startTime: '08:00',
+        endTime: '20:00',
+        intervalMinutes: 240,
+        repeatDays: [0, 1, 2, 3, 4, 5, 6],
+      },
+    });
+
+    const referenceNow = new Date(2027, 0, 1, 11, 0, 0); // 1 ene 11:00 local
+    const occurrences = computeUpcomingOccurrences(act, referenceNow, 1);
+
+    expect(
+      occurrences.map(
+        (d) =>
+          `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+      )
+    ).toEqual(['12:00', '13:30', '16:00', '20:00']);
+  });
 });

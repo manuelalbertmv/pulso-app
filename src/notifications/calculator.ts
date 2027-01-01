@@ -6,7 +6,7 @@ import {
   PRIORITY_WEIGHT,
   ScheduledReminderPreview,
 } from '../models';
-import { addDays, parseTimeHHMM } from '../utils/date';
+import { addDays, parseLocalDateIso, parseTimeHHMM } from '../utils/date';
 import { buildDailySummary, isActiveActivity } from '../utils/summary';
 
 /**
@@ -42,8 +42,11 @@ export interface RollingNotificationPlan {
 }
 
 /**
- * Calcula las ocurrencias repetitivas de una actividad dentro de una ventana de días.
- * Ejemplo: startTime="08:00", endTime="20:00", intervalMinutes=240 → 08:00, 12:00, 16:00, 20:00.
+ * Calcula las ocurrencias de notificación de una actividad:
+ * 1) Si tiene `scheduledTime` (hora programada), SIEMPRE programa un aviso exacto en `dueDate + scheduledTime`
+ *    (o hoy si no tiene fecha límite), incluso si los recordatorios repetitivos están apagados.
+ * 2) Si `reminderConfig.enabled` está activo, añade además las repeticiones periódicas dentro de la ventana
+ *    (ej. startTime="08:00", endTime="20:00", intervalMinutes=240 → 08:00, 12:00, 16:00, 20:00) hasta completar.
  */
 export function computeUpcomingOccurrences(
   activity: Activity,
@@ -51,52 +54,83 @@ export function computeUpcomingOccurrences(
   horizonDays: number = 7
 ): Date[] {
   if (!isActiveActivity(activity)) return [];
-  const cfg = activity.reminderConfig;
-  if (!cfg.enabled) return [];
 
-  const intervalMinutes = Math.max(15, Math.floor(cfg.intervalMinutes || 240));
-  const { hours: startH, minutes: startM } = parseTimeHHMM(cfg.startTime);
-  const { hours: endH, minutes: endM } = parseTimeHHMM(cfg.endTime);
-
-  const startTotalMinutes = startH * 60 + startM;
-  const endTotalMinutes = Math.max(startTotalMinutes, endH * 60 + endM);
-
-  const repeatDaySet = new Set(
-    cfg.repeatDays.length > 0 ? cfg.repeatDays : [0, 1, 2, 3, 4, 5, 6]
-  );
-
+  const seenMinuteKeys = new Set<number>();
   const occurrences: Date[] = [];
 
-  for (let dayOffset = 0; dayOffset < horizonDays; dayOffset++) {
-    const dayDate = addDays(
-      new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0),
-      dayOffset
+  const addIfFuture = (date: Date) => {
+    if (date.getTime() <= now.getTime()) return;
+    const minuteKey = Math.floor(date.getTime() / 60_000);
+    if (seenMinuteKeys.has(minuteKey)) return;
+    seenMinuteKeys.add(minuteKey);
+    occurrences.push(date);
+  };
+
+  // 1) Aviso exacto por hora programada (`dueDate` + `scheduledTime`)
+  if (activity.scheduledTime && /^\d{1,2}:\d{2}$/.test(activity.scheduledTime.trim())) {
+    const baseDay = activity.dueDate
+      ? parseLocalDateIso(activity.dueDate)
+      : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const { hours, minutes } = parseTimeHHMM(activity.scheduledTime.trim());
+    const exactDate = new Date(
+      baseDay.getFullYear(),
+      baseDay.getMonth(),
+      baseDay.getDate(),
+      hours,
+      minutes,
+      0,
+      0
     );
-    if (!repeatDaySet.has(dayDate.getDay())) continue;
+    const maxExactHorizonMs = Math.max(horizonDays, 30) * 24 * 60 * 60 * 1000;
+    if (exactDate.getTime() - now.getTime() <= maxExactHorizonMs) {
+      addIfFuture(exactDate);
+    }
+  }
 
-    for (
-      let minuteOfDay = startTotalMinutes;
-      minuteOfDay <= endTotalMinutes;
-      minuteOfDay += intervalMinutes
-    ) {
-      const h = Math.floor(minuteOfDay / 60);
-      const m = minuteOfDay % 60;
-      const fireDate = new Date(
-        dayDate.getFullYear(),
-        dayDate.getMonth(),
-        dayDate.getDate(),
-        h,
-        m,
-        0,
-        0
+  // 2) Recordatorios repetitivos persistentes (si están habilitados)
+  const cfg = activity.reminderConfig;
+  if (cfg.enabled) {
+    const intervalMinutes = Math.max(15, Math.floor(cfg.intervalMinutes || 240));
+    const { hours: startH, minutes: startM } = parseTimeHHMM(cfg.startTime);
+    const { hours: endH, minutes: endM } = parseTimeHHMM(cfg.endTime);
+
+    const startTotalMinutes = startH * 60 + startM;
+    const endTotalMinutes = Math.max(startTotalMinutes, endH * 60 + endM);
+
+    const repeatDaySet = new Set(
+      cfg.repeatDays.length > 0 ? cfg.repeatDays : [0, 1, 2, 3, 4, 5, 6]
+    );
+
+    for (let dayOffset = 0; dayOffset < horizonDays; dayOffset++) {
+      const dayDate = addDays(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0),
+        dayOffset
       );
+      if (!repeatDaySet.has(dayDate.getDay())) continue;
 
-      if (fireDate.getTime() > now.getTime()) {
-        occurrences.push(fireDate);
+      for (
+        let minuteOfDay = startTotalMinutes;
+        minuteOfDay <= endTotalMinutes;
+        minuteOfDay += intervalMinutes
+      ) {
+        const h = Math.floor(minuteOfDay / 60);
+        const m = minuteOfDay % 60;
+        const fireDate = new Date(
+          dayDate.getFullYear(),
+          dayDate.getMonth(),
+          dayDate.getDate(),
+          h,
+          m,
+          0,
+          0
+        );
+
+        addIfFuture(fireDate);
       }
     }
   }
 
+  occurrences.sort((a, b) => a.getTime() - b.getTime());
   return occurrences;
 }
 

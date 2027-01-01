@@ -1,17 +1,21 @@
 # PROJECT_STATUS — PULSO (Personal Productivity Assistant)
 
-Última actualización: 2026-12-31
+Última actualización: 2027-01-01
 
 ---
 
 ## 1. Estado Real del Proyecto
 
-- **Código fuente y arquitectura modular:** Implementados en TypeScript estricto sobre Expo SDK 58 + Expo Router + React Native.
+- **Código fuente y arquitectura modular:** Implementados en TypeScript estricto sobre Expo SDK 58 + Expo Router + React Native 0.88.2.
 - **Verificación ejecutada en este entorno (Windows 11, Node v24.11.0):**
   - Verificación de tipos TypeScript (`npm run typecheck`): **APROBADA (0 errores)**.
   - Suite automatizada de pruebas (`npm test` — Vitest + SQLite real `node:sqlite` + servidor OAuth HTTP real): **APROBADA (4/4 suites, 19/19 pruebas)**.
   - Auditoría visual, funcional y de DOM en navegador real (`http://localhost:8081` sobre las 8 pantallas): **APROBADA (0 errores en consola, 0 advertencias DOM/hidratación, animaciones activas confirmadas por muestreo de frames)**.
-- **Compilación iOS nativa (EAS Build / dispositivo físico):** **PENDIENTE.** No se ha ejecutado todavía una compilación real en EAS Build ni pruebas en un iPhone físico. Ver `docs/IOS_EAS_GUIDE.md`.
+- **Compilación iOS nativa y ejecución en iPhone físico:** **COMPILADA Y EJECUTADA EN iPHONE 11 (`iOS 27.2.1`)**.
+  - Compilado `PULSO-unsigned.ipa` (Release nativo con `main.jsbundle`, `Assets.car`, Hermes y frameworks Expo) vía GitHub Actions en runner `macos-26` (Xcode 26 / Swift 6.2+).
+  - Instalado y firmado con Apple ID gratuito en el iPhone 11 físico mediante `iloader v2.4.9` desde la laptop Debian 13 (`Manuel2k4`).
+  - Se diagnosticó vía `idevicesyslog` y se corrigió en `src/notifications/driver.ts` el fallo de arranque por `await import('react-native')` (`metroImportAll` disparando `PushNotificationIOS`).
+  - Confirmado en dispositivo físico: **PULSO abre correctamente, mantiene la sesión estable y muestra el diálogo nativo de permiso de notificaciones de iOS.** Queda pendiente completar pruebas funcionales de uso diario en dispositivo (recordatorios en modo avión, gestos swipe, copias de seguridad y sincronización Notion real).
 
 ---
 
@@ -62,14 +66,16 @@
 - [x] Sistema global de toasts y confirmaciones Obsidian Glass (`GlassFeedbackOverlay`) multiplataforma (iOS/Android/Web).
 - [x] Icono oficial Obsidian Glass + Neon Violet (`assets/icon.png` 1024×1024, `assets/adaptive-icon.png`, `assets/splash-icon.png`, `assets/favicon.png`) vinculado en `app.json`.
 - [x] Script de diagnóstico previo a compilación iOS (`npm run check:ios` → `scripts/check-ios-readiness.mjs`).
-- [x] Workflow automático de GitHub Actions (`.github/workflows/build-ios-ipa.yml` sobre `macos-15`) para generar `PULSO-unsigned.ipa` sin Mac y guía para instalación en iPhone 11 con Apple ID gratuito (`docs/IPHONE11_FREE_INSTALL.md`).
+- [x] Workflow automático de GitHub Actions (`.github/workflows/build-ios-ipa.yml` sobre `macos-26`) para generar `PULSO-unsigned.ipa` sin Mac y guía para instalación en iPhone 11 con Apple ID gratuito (`docs/IPHONE11_FREE_INSTALL.md`).
+- [x] Compilación Release iOS real (`PULSO-unsigned.ipa`), instalación en iPhone 11 físico (`iOS 27.2.1`), corrección de arranque nativo (`src/notifications/driver.ts`) y verificación de inicio + permisos nativos de notificaciones iOS.
 
 ---
 
 ## 3. Funciones Pendientes / Próximos Pasos
 
-- [ ] Vincular tu cuenta de Expo (`npx eas-cli login && npx eas-cli init`) y ejecutar la primera compilación real en iOS mediante **Expo EAS Build** (`npm run eas:dev:ios`) para validar en iPhone físico (120Hz ProMotion, `BlurView`, haptics, gestos swipe y acciones rápidas en pantalla bloqueada).
-- [ ] Desplegar `server/notion-oauth-proxy/` en la laptop/servidor Debian 13, configurar `.env` con `EXPO_PUBLIC_NOTION_CLIENT_ID` y completar la prueba OAuth end-to-end contra tus 5 páginas reales en Notion.
+- [ ] Validar en uso diario sobre el iPhone 11: recordatorios persistentes en modo avión, acciones rápidas desde pantalla bloqueada (`Completar` / `Posponer 30 min`), gestos swipe, exportación/restauración de respaldos y fluidez de `BlurView` + animaciones.
+- [ ] Desplegar `server/notion-oauth-proxy/` en la laptop/servidor Debian 13 (`Manuel2k4`), configurar `EXPO_PUBLIC_NOTION_CLIENT_ID` y `EXPO_PUBLIC_OAUTH_PROXY_URL` en el build y completar la prueba OAuth + sincronización bidireccional contra tus 5 páginas reales en Notion.
+- [ ] (Opcional) Configurar renovación cómoda cada 7 días (reinstalación rápida vía `iloader` o instalación de `SideStore Nightly`) o cuenta Apple Developer si se desea distribución sin renovación semanal.
 
 ---
 

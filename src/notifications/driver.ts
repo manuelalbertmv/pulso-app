@@ -140,23 +140,21 @@ export function createExpoNotificationDriver(): NotificationDriver {
 
     async schedule(input: ScheduleLocalNotificationInput): Promise<string> {
       const Notifications = await import('expo-notifications');
-      const secondsFromNow = Math.max(
-        2,
-        Math.round((input.fireAt.getTime() - Date.now()) / 1000)
+      const targetDate = new Date(
+        Math.max(Date.now() + 2_000, input.fireAt.getTime())
       );
 
       return Notifications.scheduleNotificationAsync({
         content: {
           title: input.title,
           body: input.body,
-          sound: true,
+          sound: 'default',
           categoryIdentifier: input.categoryIdentifier,
           data: input.data,
         },
         trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: secondsFromNow,
-          repeats: false,
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: targetDate,
         },
       });
     },
