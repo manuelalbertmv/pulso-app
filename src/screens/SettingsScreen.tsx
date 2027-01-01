@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -56,6 +56,13 @@ export function SettingsScreen() {
   const [summaryTime, setSummaryTime] = useState(settings.dailySummary.time);
   const [connectingNotion, setConnectingNotion] = useState(false);
 
+  // Sincroniza los campos locales cuando termina bootstrap() o al restaurar copia JSON
+  useEffect(() => {
+    setUserName(settings.userName);
+    setProxyUrl(settings.oauthProxyUrl);
+    setSummaryTime(settings.dailySummary.time);
+  }, [settings.userName, settings.oauthProxyUrl, settings.dailySummary.time]);
+
   const handleSaveProfile = async () => {
     await updateSettings({
       userName: userName.trim() || 'Manuel',
@@ -72,8 +79,12 @@ export function SettingsScreen() {
 
   const handleConnectNotionOAuth = async () => {
     const clientId = process.env.EXPO_PUBLIC_NOTION_CLIENT_ID ?? '';
+    const cleanProxy = (proxyUrl.trim() || settings.oauthProxyUrl).replace(/\/+$/, '');
+    // Notion OAuth exige redirect_uri HTTPS; nuestro proxy en Debian redirige luego a pulso://auth/notion
     const redirectUri =
-      process.env.EXPO_PUBLIC_NOTION_REDIRECT_URI ?? Linking.createURL('auth/notion');
+      process.env.EXPO_PUBLIC_NOTION_REDIRECT_URI ||
+      `${cleanProxy}/oauth/notion/callback`;
+    const appReturnUrl = Linking.createURL('auth/notion');
 
     if (!clientId) {
       showToast(
@@ -92,7 +103,7 @@ export function SettingsScreen() {
         state,
       });
 
-      const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, appReturnUrl);
       if (result.type !== 'success' || !result.url) {
         return;
       }

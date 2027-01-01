@@ -42,39 +42,57 @@ function RootNavigator() {
     if (listenerRegistered.current) return;
     listenerRegistered.current = true;
 
-    const subscription = Notifications.addNotificationResponseReceivedListener(
-      async (response) => {
-        try {
-          const service = await getPulsoService();
-          const data = (response.notification.request.content.data ??
-            {}) as Record<string, unknown>;
+    const handledResponseIds = new Set<string>();
 
-          await service.reminders.handleActionResponse(
-            response.actionIdentifier,
-            data,
-            {
-              onCompleteActivity: async (activityId) => {
-                await service.completeActivity(activityId);
-                await refreshAll();
-              },
-              onSnoozeActivity: async (activityId, minutes) => {
-                await service.postponeActivity(activityId, minutes);
-                await refreshAll();
-              },
-              onOpenActivity: (activityId) => {
-                router.push({
-                  pathname: ROUTES.ACTIVITY_EDITOR,
-                  params: { id: activityId },
-                });
-              },
-              onOpenDailySummary: () => {
-                router.push(ROUTES.DAILY_SUMMARY);
-              },
-            }
-          );
-        } catch {
-          // Manejo silencioso para no interrumpir la apertura de la app
-        }
+    const processResponse = async (
+      response: Notifications.NotificationResponse | null
+    ) => {
+      if (!response) return;
+      const responseKey = `${response.notification.request.identifier}:${response.actionIdentifier}`;
+      if (handledResponseIds.has(responseKey)) return;
+      handledResponseIds.add(responseKey);
+
+      try {
+        const service = await getPulsoService();
+        const data = (response.notification.request.content.data ??
+          {}) as Record<string, unknown>;
+
+        await service.reminders.handleActionResponse(
+          response.actionIdentifier,
+          data,
+          {
+            onCompleteActivity: async (activityId) => {
+              await service.completeActivity(activityId);
+              await refreshAll();
+            },
+            onSnoozeActivity: async (activityId, minutes) => {
+              await service.postponeActivity(activityId, minutes);
+              await refreshAll();
+            },
+            onOpenActivity: (activityId) => {
+              router.push({
+                pathname: ROUTES.ACTIVITY_EDITOR,
+                params: { id: activityId },
+              });
+            },
+            onOpenDailySummary: () => {
+              router.push(ROUTES.DAILY_SUMMARY);
+            },
+          }
+        );
+      } catch {
+        // Manejo silencioso para no interrumpir la apertura de la app
+      }
+    };
+
+    // Captura aperturas en frío (cuando PULSO estaba cerrado y el usuario tocó la notificación)
+    void Notifications.getLastNotificationResponseAsync()
+      .then((last) => processResponse(last))
+      .catch(() => undefined);
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        void processResponse(response);
       }
     );
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { triggerHaptic } from '../animations';
@@ -48,6 +48,12 @@ export function GlassDatePicker({
 
   const initialCursor = value ? parseLocalDateIso(value) : today;
   const [cursor, setCursor] = useState<Date>(initialCursor);
+
+  useEffect(() => {
+    if (value) {
+      setCursor(parseLocalDateIso(value));
+    }
+  }, [value]);
 
   const matrix = useMemo(
     () => getMonthCalendarMatrix(cursor.getFullYear(), cursor.getMonth()),
@@ -194,12 +200,18 @@ const TIME_PRESETS = [
   '08:00',
   '09:00',
   '10:00',
+  '11:00',
   '12:00',
+  '13:00',
   '14:00',
+  '15:00',
   '16:00',
+  '17:00',
   '18:00',
+  '19:00',
   '20:00',
   '21:00',
+  '22:00',
 ];
 
 interface GlassTimePickerProps {
@@ -276,6 +288,45 @@ export function GlassTimePicker({
 
       {expanded ? (
         <ObsidianGlassCard variant="elevated" active padding={10} style={styles.calBox}>
+          <View style={styles.fineTuneRow}>
+            <Pressable
+              onPress={() => stepMinutes(-5)}
+              style={styles.fineTuneChip}
+            >
+              <Text style={styles.fineTuneText}>−5 min</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => stepMinutes(-1)}
+              style={styles.fineTuneChip}
+            >
+              <Text style={styles.fineTuneText}>−1 min</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                void triggerHaptic('selection', hapticsEnabled);
+                const target = new Date(Date.now() + 5 * 60_000);
+                onChange(formatTimeHHMM(target.getHours(), target.getMinutes()));
+                setExpanded(false);
+              }}
+              style={[styles.fineTuneChip, styles.fineTuneAccent]}
+            >
+              <Text style={[styles.fineTuneText, styles.timeChipTextActive]}>
+                En 5 min
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => stepMinutes(1)}
+              style={styles.fineTuneChip}
+            >
+              <Text style={styles.fineTuneText}>+1 min</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => stepMinutes(5)}
+              style={styles.fineTuneChip}
+            >
+              <Text style={styles.fineTuneText}>+5 min</Text>
+            </Pressable>
+          </View>
           <View style={styles.timeGrid}>
             {TIME_PRESETS.map((t) => {
               const active = value === t;
@@ -446,6 +497,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  fineTuneRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
+  },
+  fineTuneChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 9,
+    backgroundColor: 'rgba(32, 27, 43, 0.85)',
+    borderWidth: 1,
+    borderColor: theme.semantic.border.subtle,
+  },
+  fineTuneAccent: {
+    backgroundColor: 'rgba(139, 92, 246, 0.28)',
+    borderColor: theme.semantic.border.active,
+  },
+  fineTuneText: {
+    ...theme.semantic.typography.micro,
+    color: theme.semantic.text.secondary,
+    fontVariant: ['tabular-nums'],
   },
   timeChip: {
     minWidth: 68,

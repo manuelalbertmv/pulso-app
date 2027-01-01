@@ -41,25 +41,52 @@ export function CategoryManagerScreen() {
   const {
     categories,
     createCategory,
+    updateCategory,
     reorderCategories,
     deleteCategory,
   } = usePulsoStore();
   const { confirm, showToast } = useFeedbackStore();
 
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [color, setColor] = useState(COLOR_PALETTE[0]);
   const [icon, setIcon] = useState<keyof typeof Ionicons.glyphMap>(ICON_OPTIONS[0]);
 
-  const handleCreate = async () => {
+  const resetForm = () => {
+    setEditingId(null);
+    setName('');
+    setDescription('');
+    setColor(COLOR_PALETTE[0]);
+    setIcon(ICON_OPTIONS[0]);
+  };
+
+  const handleSave = async () => {
     if (!name.trim()) {
       showToast('Escribe un nombre para la categoría.', 'warning');
       return;
     }
+    if (editingId) {
+      await updateCategory(editingId, { name, description, color, icon });
+      resetForm();
+      showToast('Categoría actualizada', 'success');
+      return;
+    }
     await createCategory({ name, description, color, icon });
-    setName('');
-    setDescription('');
+    resetForm();
     showToast('Categoría creada', 'success');
+  };
+
+  const startEditing = (cat: (typeof categories)[number]) => {
+    setEditingId(cat.id);
+    setName(cat.name);
+    setDescription(cat.description);
+    setColor(cat.color);
+    setIcon(
+      (ICON_OPTIONS.includes(cat.icon as keyof typeof Ionicons.glyphMap)
+        ? cat.icon
+        : ICON_OPTIONS[0]) as keyof typeof Ionicons.glyphMap
+    );
   };
 
   const moveCategory = (index: number, delta: -1 | 1) => {
@@ -116,8 +143,10 @@ export function CategoryManagerScreen() {
           <View style={styles.spacer} />
         </View>
 
-        <ObsidianGlassCard variant="elevated" style={styles.card}>
-          <Text style={styles.sectionTitle}>Nueva categoría</Text>
+        <ObsidianGlassCard variant="elevated" active={Boolean(editingId)} style={styles.card}>
+          <Text style={styles.sectionTitle}>
+            {editingId ? 'Editar categoría' : 'Nueva categoría'}
+          </Text>
           <GlassInput
             label="Nombre *"
             value={name}
@@ -165,12 +194,23 @@ export function CategoryManagerScreen() {
             ))}
           </View>
 
-          <GlassButton
-            label="Añadir categoría"
-            icon="add"
-            compact
-            onPress={() => void handleCreate()}
-          />
+          <View style={styles.formButtons}>
+            <GlassButton
+              label={editingId ? 'Guardar cambios' : 'Añadir categoría'}
+              icon={editingId ? 'checkmark' : 'add'}
+              compact
+              onPress={() => void handleSave()}
+              style={{ flex: 1 }}
+            />
+            {editingId ? (
+              <GlassButton
+                label="Cancelar"
+                variant="secondary"
+                compact
+                onPress={resetForm}
+              />
+            ) : null}
+          </View>
         </ObsidianGlassCard>
 
         {categories.map((cat, idx) => (
@@ -201,6 +241,19 @@ export function CategoryManagerScreen() {
                 </Text>
               </View>
               <View style={styles.controls}>
+                <Pressable
+                  onPress={() => startEditing(cat)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Editar categoría ${cat.name}`}
+                  style={styles.ctrlBtn}
+                >
+                  <Ionicons
+                    name="pencil-outline"
+                    size={15}
+                    color={theme.semantic.accent.highlight}
+                  />
+                </Pressable>
                 <Pressable
                   onPress={() => moveCategory(idx, -1)}
                   disabled={idx === 0}
@@ -284,6 +337,10 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: 16,
+  },
+  formButtons: {
+    flexDirection: 'row',
+    gap: 8,
   },
   sectionTitle: {
     ...theme.semantic.typography.headline,

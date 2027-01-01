@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -124,6 +124,25 @@ export function ActivityEditorScreen() {
   );
 
   const [saving, setSaving] = useState(false);
+
+  // Hidrata el editor si la actividad termina de cargarse tras apertura en frío desde una notificación
+  useEffect(() => {
+    if (!editing) return;
+    setTitle(editing.title);
+    setDescription(editing.description);
+    setCategoryId(editing.categoryId);
+    setClientId(editing.clientId);
+    setProjectName(editing.projectName ?? '');
+    setPriority(editing.priority);
+    setStatus(editing.status);
+    setDueDate(editing.dueDate ?? '');
+    setScheduledTime(editing.scheduledTime ?? '');
+    setReminderEnabled(editing.reminderConfig.enabled);
+    setStartTime(editing.reminderConfig.startTime);
+    setEndTime(editing.reminderConfig.endTime);
+    setIntervalMinutes(editing.reminderConfig.intervalMinutes);
+    setRepeatDays(editing.reminderConfig.repeatDays);
+  }, [editing?.id]);
 
   const toggleDay = (day: number) => {
     setRepeatDays((prev) =>

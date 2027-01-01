@@ -50,7 +50,9 @@ export const ActivityCard = React.memo(function ActivityCard({
   const isCompleted = activity.status === 'completed';
   const priorityColor = getPriorityColor(activity.priority);
   const dueMeta = getActivityDueMeta(activity);
-  const reminderLabel = formatReminderScheduleLabel(activity.reminderConfig);
+  const reminderLabel =
+    formatReminderScheduleLabel(activity.reminderConfig) ??
+    (activity.scheduledTime ? `Aviso ${activity.scheduledTime}` : null);
 
   const swipeableRef = useRef<SwipeableMethods | null>(null);
   const cardScale = useSharedValue(1);
@@ -321,9 +323,11 @@ export const ActivityCard = React.memo(function ActivityCard({
       }
       onSwipeableOpen={(direction) => {
         swipeableRef.current?.close();
-        if (direction === 'left') {
+        // En ReanimatedSwipeable: deslizar hacia la derecha (toValue > 0) abre renderLeftActions (Completar)
+        // y deslizar hacia la izquierda (toValue < 0) abre renderRightActions (+30 min).
+        if (direction === 'right') {
           handleToggle();
-        } else if (direction === 'right' && !isCompleted && onPostpone) {
+        } else if (direction === 'left' && !isCompleted && onPostpone) {
           handlePostpone();
         }
       }}

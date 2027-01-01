@@ -10,7 +10,7 @@
  */
 
 import http from 'node:http';
-import { URL } from 'node:url';
+import { pathToFileURL, URL } from 'node:url';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -31,6 +31,11 @@ const RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (rateBuckets.size > 500) {
+    for (const [key, entry] of rateBuckets.entries()) {
+      if (now > entry.resetAt) rateBuckets.delete(key);
+    }
+  }
   const bucket = rateBuckets.get(ip);
   if (!bucket || now > bucket.resetAt) {
     rateBuckets.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
@@ -203,7 +208,7 @@ export function createOAuthProxyServer(): http.Server {
 }
 
 // Ejecutar si es punto de entrada directo
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const server = createOAuthProxyServer();
   server.listen(PORT, HOST, () => {
     console.log(`[PULSO OAuth Proxy] Escuchando en http://${HOST}:${PORT}`);

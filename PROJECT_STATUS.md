@@ -15,7 +15,8 @@
   - Compilado `PULSO-unsigned.ipa` (Release nativo con `main.jsbundle`, `Assets.car`, Hermes y frameworks Expo) vía GitHub Actions en runner `macos-26` (Xcode 26 / Swift 6.2+).
   - Instalado y firmado con Apple ID gratuito en el iPhone 11 físico mediante `iloader v2.4.9` desde la laptop Debian 13 (`Manuel2k4`).
   - Se diagnosticó vía `idevicesyslog` y se corrigió en `src/notifications/driver.ts` el fallo de arranque por `await import('react-native')` (`metroImportAll` disparando `PushNotificationIOS`).
-  - Confirmado en dispositivo físico: **PULSO abre correctamente, mantiene la sesión estable y muestra el diálogo nativo de permiso de notificaciones de iOS.** Queda pendiente completar pruebas funcionales de uso diario en dispositivo (recordatorios en modo avión, gestos swipe, copias de seguridad y sincronización Notion real).
+  - Confirmado en dispositivo físico: **PULSO abre correctamente, mantiene la sesión estable, muestra el diálogo nativo de permiso de notificaciones de iOS y dispara notificaciones locales nativas con la app cerrada y pantalla bloqueada (verificado en disparo real a las 14:00 en iPhone 11).**
+  - Auditoría completa ejecutada y corregida: alertas exactas por `scheduledTime` + `DATE` trigger, botón de prueba 5 s, swipe corregido en `ReanimatedSwipeable`, apertura en frío desde notificaciones (`getLastNotificationResponseAsync`), callback HTTPS para Notion OAuth, selector horario completo (`07:30`–`22:00` + `±1/±5 min`), edición inline de categorías y hardening del proxy Debian 13. Queda pendiente instalar esta build final auditada en el iPhone 11 y desplegar Notion OAuth en Debian 13.
 
 ---
 

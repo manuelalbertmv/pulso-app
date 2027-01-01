@@ -183,8 +183,9 @@ export function CalendarScreen() {
                 viewMode === 'week' ||
                 dateObj.getMonth() === cursorDate.getMonth();
               const dayItems = activitiesByDate.get(iso) ?? [];
+              const nowRef = new Date();
               const hasOverdue = dayItems.some((a) =>
-                isOverdue(a.dueDate, a.status)
+                isOverdue(a.dueDate, a.status, nowRef, a.scheduledTime)
               );
               const hasActive = dayItems.some(
                 (a) => a.status !== 'completed' && a.status !== 'cancelled'
